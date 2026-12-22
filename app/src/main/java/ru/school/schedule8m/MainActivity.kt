@@ -93,15 +93,24 @@ class MainActivity : Activity() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-    private fun roundedBg(colorHex: String, radiusDp: Int, strokeHex: String? = null): GradientDrawable {
-        return GradientDrawable().apply {
+    private fun roundedBg(colorHex: String, radiusDp: Int, strokeHex: String? = null): GradientDrawable =
+        GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(radiusDp).toFloat()
             setColor(Color.parseColor(colorHex))
-            if (strokeHex != null) {
-                setStroke(dp(1), Color.parseColor(strokeHex))
-            }
+            if (strokeHex != null) setStroke(dp(1), Color.parseColor(strokeHex))
         }
+
+    private fun makeText(
+        value: String,
+        sizeSp: Float,
+        colorHex: String,
+        bold: Boolean = false
+    ): TextView = TextView(this).apply {
+        text = value
+        textSize = sizeSp
+        setTextColor(Color.parseColor(colorHex))
+        if (bold) typeface = Typeface.DEFAULT_BOLD
     }
 
     private fun buildRootView(): View {
@@ -114,23 +123,13 @@ class MainActivity : Activity() {
             setPadding(dp(16), dp(20), dp(16), dp(28))
         }
 
-        // Заголовок
-        val header = TextView(this).apply {
-            text = "Расписание 8М"
-            setTextColor(Color.parseColor("#F8FAFC"))
-            textSize = 26f
-            typeface = Typeface.DEFAULT_BOLD
-        }
-        val subHeader = TextView(this).apply {
-            text = "2-я группа • Пешкова / Алфимова • уведомление за 5 мин"
-            setTextColor(Color.parseColor("#94A3B8"))
-            textSize = 13f
-            setPadding(0, dp(2), 0, dp(14))
-        }
-        root.addView(header)
-        root.addView(subHeader)
+        root.addView(makeText("Расписание 8М", 26f, "#F8FAFC", bold = true))
+        root.addView(
+            makeText("2-я группа • Пешкова / Алфимова • уведомление за 5 мин", 13f, "#94A3B8").apply {
+                setPadding(0, dp(2), 0, dp(14))
+            }
+        )
 
-        // Карточка ближайшего / текущего урока
         heroContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = roundedBg("#1E293B", 20, "#334155")
@@ -138,14 +137,13 @@ class MainActivity : Activity() {
         }
         root.addView(heroContainer)
 
-        // Кнопки управления
         val controlsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(12), 0, dp(4))
         }
 
         notifyToggleBtn = Button(this).apply {
-            isAllCaps = false
+            setAllCaps(false)
             textSize = 13f
             setTextColor(Color.WHITE)
             setOnClickListener {
@@ -159,34 +157,31 @@ class MainActivity : Activity() {
 
         val testBtn = Button(this).apply {
             text = "Тест уведомления"
-            isAllCaps = false
+            setAllCaps(false)
             textSize = 13f
             setTextColor(Color.parseColor("#0F172A"))
             background = roundedBg("#38BDF8", 14)
             setOnClickListener {
-                val snap = ScheduleData.getSnapshot(LocalDateTime.now())
-                val l = snap.primaryLesson
+                val lesson = ScheduleData.getSnapshot(LocalDateTime.now()).primaryLesson
                 LessonAlarmReceiver.showLessonNotification(
                     this@MainActivity,
-                    l.number,
-                    l.subject,
-                    l.room,
-                    l.teacher,
-                    l.start.format(Lesson.TIME_FMT)
+                    lesson.number,
+                    lesson.subject,
+                    lesson.room,
+                    lesson.teacher,
+                    lesson.start.format(Lesson.TIME_FMT)
                 )
                 Toast.makeText(this@MainActivity, "Проверь шторку уведомлений", Toast.LENGTH_SHORT).show()
             }
         }
 
-        val lp1 = LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginEnd = dp(8) }
-        val lp2 = LinearLayout.LayoutParams(0, dp(46), 1f)
-        controlsRow.addView(notifyToggleBtn, lp1)
-        controlsRow.addView(testBtn, lp2)
+        controlsRow.addView(notifyToggleBtn, LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginEnd = dp(8) })
+        controlsRow.addView(testBtn, LinearLayout.LayoutParams(0, dp(46), 1f))
         root.addView(controlsRow)
 
         exactAlarmBtn = Button(this).apply {
-            text = "⚠ Разрешить точные будильники (чтобы не опаздывали)"
-            isAllCaps = false
+            text = "⚠ Разрешить точные будильники"
+            setAllCaps(false)
             textSize = 12f
             setTextColor(Color.parseColor("#FDE68A"))
             background = roundedBg("#78350F", 14, "#F59E0B")
@@ -199,21 +194,19 @@ class MainActivity : Activity() {
                 }
             }
         }
-        val exactLp = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(8) }
-        root.addView(exactAlarmBtn, exactLp)
+        root.addView(
+            exactAlarmBtn,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(8) }
+        )
 
-        // Вкладки дней недели
-        val scheduleTitle = TextView(this).apply {
-            text = "Уроки по дням"
-            setTextColor(Color.parseColor("#E2E8F0"))
-            textSize = 17f
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, dp(18), 0, dp(8))
-        }
-        root.addView(scheduleTitle)
+        root.addView(
+            makeText("Уроки по дням", 17f, "#E2E8F0", bold = true).apply {
+                setPadding(0, dp(18), 0, dp(8))
+            }
+        )
 
         dayTabsContainer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -221,19 +214,16 @@ class MainActivity : Activity() {
         }
         root.addView(dayTabsContainer)
 
-        // Список уроков
         lessonsListContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
         root.addView(lessonsListContainer)
 
-        val hint = TextView(this).apply {
-            text = "Виджет: зажми пустое место на рабочем столе → Виджеты → Расписание 8М."
-            setTextColor(Color.parseColor("#64748B"))
-            textSize = 12f
-            setPadding(0, dp(14), 0, 0)
-        }
-        root.addView(hint)
+        root.addView(
+            makeText("Виджет: зажми пустое место на экране → Виджеты → Расписание 8М.", 12f, "#64748B").apply {
+                setPadding(0, dp(14), 0, 0)
+            }
+        )
 
         scroll.addView(root)
         return scroll
@@ -249,17 +239,13 @@ class MainActivity : Activity() {
     private fun updateButtons() {
         val enabled = AlarmScheduler.isNotificationsEnabled(this)
         notifyToggleBtn.text = if (enabled) "Уведомления: ВКЛ" else "Уведомления: ВЫКЛ"
-        notifyToggleBtn.background = if (enabled) {
-            roundedBg("#15803D", 14)
-        } else {
-            roundedBg("#334155", 14)
-        }
+        notifyToggleBtn.background = roundedBg(if (enabled) "#15803D" else "#334155", 14)
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        exactAlarmBtn.visibility = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            exactAlarmBtn.visibility = if (am.canScheduleExactAlarms()) View.GONE else View.VISIBLE
+            if (am.canScheduleExactAlarms()) View.GONE else View.VISIBLE
         } else {
-            exactAlarmBtn.visibility = View.GONE
+            View.GONE
         }
     }
 
@@ -280,67 +266,42 @@ class MainActivity : Activity() {
                 "НА СЕГОДНЯ ВСЁ • $whenLabel ${lesson.number}-Й УРОК" to "#FBBF24"
             }
         }
-
-        val statusView = TextView(this).apply {
-            text = statusText
-            setTextColor(Color.parseColor(statusColor))
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
-        }
-        heroContainer.addView(statusView)
+        heroContainer.addView(makeText(statusText, 12f, statusColor, bold = true))
 
         val mainRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(6), 0, dp(6))
         }
+        mainRow.addView(
+            makeText(lesson.subject, 28f, "#F8FAFC", bold = true),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        )
 
-        val subjView = TextView(this).apply {
-            text = lesson.subject
-            setTextColor(Color.parseColor("#F8FAFC"))
-            textSize = 28f
-            typeface = Typeface.DEFAULT_BOLD
-        }
-
-        val roomView = TextView(this).apply {
-            text = "каб. ${lesson.room}"
-            textSize = 16f
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(12), dp(6), dp(12), dp(6))
-            if (lesson.isSpecialRoom()) {
-                setTextColor(Color.parseColor("#FCD34D"))
-                background = roundedBg("#78350F", 12, "#F59E0B")
-            } else {
-                setTextColor(Color.parseColor("#38BDF8"))
-                background = roundedBg("#0C4A6E", 12, "#38BDF8")
+        val special = lesson.isSpecialRoom()
+        mainRow.addView(
+            makeText("каб. ${lesson.room}", 16f, if (special) "#FCD34D" else "#38BDF8", bold = true).apply {
+                setPadding(dp(12), dp(6), dp(12), dp(6))
+                background = if (special) {
+                    roundedBg("#78350F", 12, "#F59E0B")
+                } else {
+                    roundedBg("#0C4A6E", 12, "#38BDF8")
+                }
             }
-        }
-
-        mainRow.addView(subjView, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        mainRow.addView(roomView)
+        )
         heroContainer.addView(mainRow)
-
-        val infoView = TextView(this).apply {
-            text = "${lesson.timeRange()}  •  ${lesson.teacher}"
-            setTextColor(Color.parseColor("#CBD5E1"))
-            textSize = 14f
-        }
-        heroContainer.addView(infoView)
+        heroContainer.addView(makeText("${lesson.timeRange()}  •  ${lesson.teacher}", 14f, "#CBD5E1"))
 
         if (snap.secondaryLesson != null && snap.secondaryDate != null) {
             val sec = snap.secondaryLesson
-            val label = if (snap.secondaryDate == snap.primaryDate) {
+            val nextLabel = if (snap.secondaryDate == snap.primaryDate) {
                 "Потом: ${sec.number}-й ${sec.subject} (каб. ${sec.room}) в ${sec.start.format(Lesson.TIME_FMT)}"
             } else {
                 "Потом (${ScheduleData.dayShort(snap.secondaryDate.dayOfWeek)}): ${sec.subject} (каб. ${sec.room}) в ${sec.start.format(Lesson.TIME_FMT)}"
             }
-            val nextView = TextView(this).apply {
-                text = label
-                setTextColor(Color.parseColor("#94A3B8"))
-                textSize = 13f
-                setPadding(0, dp(10), 0, 0)
-            }
-            heroContainer.addView(nextView)
+            heroContainer.addView(
+                makeText(nextLabel, 13f, "#94A3B8").apply { setPadding(0, dp(10), 0, 0) }
+            )
         }
     }
 
@@ -350,20 +311,11 @@ class MainActivity : Activity() {
 
         for (day in ScheduleData.schoolDays) {
             val isSelected = day == selectedDay
-            val tab = TextView(this).apply {
-                text = if (day == today) "${ScheduleData.dayShort(day)}•" else ScheduleData.dayShort(day)
+            val label = if (day == today) "${ScheduleData.dayShort(day)}•" else ScheduleData.dayShort(day)
+            val tab = makeText(label, 14f, if (isSelected) "#0F172A" else "#CBD5E1", bold = true).apply {
                 gravity = Gravity.CENTER
-                textSize = 14f
-                typeface = Typeface.DEFAULT_BOLD
                 setPadding(0, dp(10), 0, dp(10))
-                setTextColor(
-                    if (isSelected) Color.parseColor("#0F172A") else Color.parseColor("#CBD5E1")
-                )
-                background = if (isSelected) {
-                    roundedBg("#38BDF8", 12)
-                } else {
-                    roundedBg("#1E293B", 12, "#334155")
-                }
+                background = if (isSelected) roundedBg("#38BDF8", 12) else roundedBg("#1E293B", 12, "#334155")
                 setOnClickListener {
                     selectedDay = day
                     renderDayTabs()
@@ -392,69 +344,45 @@ class MainActivity : Activity() {
                 selectedDay == today.dayOfWeek &&
                 snap.primaryLesson.number == lesson.number
 
-            val rowBg = when {
-                isCurrent -> roundedBg("#14532D", 14, "#4ADE80")
-                isNext -> roundedBg("#0C4A6E", 14, "#38BDF8")
-                else -> roundedBg("#1E293B", 14, "#334155")
-            }
-
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                background = rowBg
+                background = when {
+                    isCurrent -> roundedBg("#14532D", 14, "#4ADE80")
+                    isNext -> roundedBg("#0C4A6E", 14, "#38BDF8")
+                    else -> roundedBg("#1E293B", 14, "#334155")
+                }
                 setPadding(dp(12), dp(10), dp(12), dp(10))
             }
 
-            val numView = TextView(this).apply {
-                text = lesson.number.toString()
-                textSize = 16f
-                typeface = Typeface.DEFAULT_BOLD
+            val numView = makeText(lesson.number.toString(), 16f, "#94A3B8", bold = true).apply {
                 gravity = Gravity.CENTER
-                setTextColor(Color.parseColor("#94A3B8"))
-                width = dp(24)
             }
+            row.addView(numView, LinearLayout.LayoutParams(dp(28), LinearLayout.LayoutParams.WRAP_CONTENT))
 
             val mid = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(10), 0, dp(8), 0)
+                setPadding(dp(8), 0, dp(8), 0)
             }
-            val subj = TextView(this).apply {
-                text = lesson.subject
-                textSize = 16f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(Color.parseColor("#F8FAFC"))
-            }
-            val meta = TextView(this).apply {
-                text = "${lesson.timeRange()}  •  ${lesson.teacher}"
-                textSize = 12f
-                setTextColor(Color.parseColor("#94A3B8"))
-            }
-            mid.addView(subj)
-            mid.addView(meta)
-
-            val room = TextView(this).apply {
-                text = lesson.room
-                textSize = 14f
-                typeface = Typeface.DEFAULT_BOLD
-                setPadding(dp(10), dp(5), dp(10), dp(5))
-                if (lesson.isSpecialRoom()) {
-                    setTextColor(Color.parseColor("#FCD34D"))
-                    background = roundedBg("#78350F", 10, "#F59E0B")
-                } else {
-                    setTextColor(Color.parseColor("#38BDF8"))
-                    background = roundedBg("#0F172A", 10)
-                }
-            }
-
-            row.addView(numView)
+            mid.addView(makeText(lesson.subject, 16f, "#F8FAFC", bold = true))
+            mid.addView(makeText("${lesson.timeRange()}  •  ${lesson.teacher}", 12f, "#94A3B8"))
             row.addView(mid, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            row.addView(room)
 
-            val lp = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(8) }
-            lessonsListContainer.addView(row, lp)
+            val special = lesson.isSpecialRoom()
+            row.addView(
+                makeText(lesson.room, 14f, if (special) "#FCD34D" else "#38BDF8", bold = true).apply {
+                    setPadding(dp(10), dp(5), dp(10), dp(5))
+                    background = if (special) roundedBg("#78350F", 10, "#F59E0B") else roundedBg("#0F172A", 10)
+                }
+            )
+
+            lessonsListContainer.addView(
+                row,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(8) }
+            )
         }
     }
 }
